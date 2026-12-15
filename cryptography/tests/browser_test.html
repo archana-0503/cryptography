@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SecureStego In-Browser Cryptography & Steganography Test Suite</title>
+  <style>
+    body { font-family: monospace; background: #030712; color: #f8fafc; padding: 20px; }
+    .pass { color: #00ff66; font-weight: bold; }
+    .fail { color: #f43f5e; font-weight: bold; }
+    .log { margin: 6px 0; }
+    #summary { margin-top: 20px; font-size: 16px; border-top: 1px solid #334155; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>SecureStego Automated Browser Verification</h2>
+  <div id="results">Running tests...</div>
+  <div id="summary"></div>
+
+  <script src="../js/bundle.js"></script>
+  <script>
+    async function runTests() {
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+      resultsEl.innerHTML = '';
+      let passed = 0;
+      let failed = 0;
+
+      function log(name, success, detail = '') {
+        const div = document.createElement('div');
+        div.className = 'log';
+        if (success) {
+          passed++;
+          div.innerHTML = `[PASS] ${name} <span class="pass">OK</span> ${detail ? '(' + detail + ')' : ''}`;
+        } else {
+          failed++;
+          div.innerHTML = `[FAIL] ${name} <span class="fail">ERROR</span>: ${detail}`;
+        }
+        resultsEl.appendChild(div);
+      }
+
+      try {
+        // Test 1: CryptoEngine exists
+        if (typeof CryptoEngine !== 'undefined') {
+          log('CryptoEngine Global Availability', true);
+        } else {
+          log('CryptoEngine Global Availability', false, 'CryptoEngine is not defined');
+        }
+
+        // Test 2: StegoEngine exists
+        if (typeof StegoEngine !== 'undefined') {
+          log('StegoEngine Global Availability', true);
+        } else {
+          log('StegoEngine Global Availability', false, 'StegoEngine is not defined');
+        }
+
+        // Test 3: SampleImages generates valid canvas
+        const sample = SampleImages.generate('cyber-shield');
+        if (sample && sample.canvas && sample.width === 500 && sample.height === 500) {
+          log('Sample Carrier Generator', true, `${sample.width}x${sample.height} px`);
+        } else {
+          log('Sample Carrier Generator', false, 'Failed to generate canvas');
+        }
+
+        // Test 4: AES-256-GCM Encryption
+        const testSecret = "TOP_SECRET_CLASSIFIED_COORDINATES_48.8584_2.2945";
+        const testPass = "SuperSecretPassword123!@#";
+        const encResult = await CryptoEngine.encrypt(testSecret, testPass);
+
+        if (encResult.salt.length === 16 && encResult.iv.length === 12 && encResult.ciphertext.length > 0) {
+          log('AES-256-GCM Encryption with PBKDF2', true, `Ciphertext length: ${encResult.ciphertext.length} bytes`);
+        } else {
+          log('AES-256-GCM Encryption with PBKDF2', false, 'Invalid encryption output structure');
+        }
+
+        // Test 5: AES-256-GCM Decryption (Correct Password)
+        const decResult = await CryptoEngine.decrypt(encResult.ciphertext, testPass, encResult.salt, encResult.iv);
+        if (decResult === testSecret) {
+          log('AES-256-GCM Decryption (Correct Key)', true, 'Plaintext recovered exactly');
+        } else {
+          log('AES-256-GCM Decryption (Correct Key)', false, `Mismatch: got "${decResult}"`);
+        }
+
+        // Test 6: AES-256-GCM Decryption (Incorrect Password rejection)
+        let rejectedWrongPass = false;
+        try {
+          await CryptoEngine.decrypt(encResult.ciphertext, "WrongPassphrase999", encResult.salt, encResult.iv);
+        } catch (e) {
+          rejectedWrongPass = true;
+        }
+        if (rejectedWrongPass) {
+          log('AES-256-GCM Wrong Password Rejection (GCM Tag Verification)', true, 'Rejected cleanly');
+        } else {
+          log('AES-256-GCM Wrong Password Rejection (GCM Tag Verification)', false, 'Should have thrown authentication error');
+        }
+
+        // Test 7: LSB Payload Assembly and Embedding
+        const payload = StegoEngine.assemblePayload(encResult.salt, encResult.iv, encResult.ciphertext);
+        const carrierCanvas = sample.canvas;
+        const ctx = carrierCanvas.getContext('2d', { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, sample.width, sample.height);
+
+        const embedResult = StegoEngine.embedPayload(imgData, payload);
+        ctx.putImageData(embedResult.modifiedImageData, 0, 0);
+
+        if (embedResult.bitsEmbedded === payload.length * 8 && embedResult.modifiedPixels > 0) {
+          log('LSB Steganography Embedding', true, `${embedResult.bitsEmbedded} bits across ${embedResult.modifiedPixels} pixels`);
+        } else {
+          log('LSB Steganography Embedding', false, 'Embedding bit count mismatch');
+        }
+
+        // Test 8: Stego Header Inspection
+        const inspection = StegoEngine.inspectHeader(embedResult.modifiedImageData);
+        if (inspection.hasHeader && inspection.version === 1 && inspection.payloadLength === encResult.ciphertext.length) {
+          log('Stego Header Extraction & Validation', true, `Magic STEG v${inspection.version} detected`);
+        } else {
+          log('Stego Header Extraction & Validation', false, JSON.stringify(inspection));
+        }
+
+        // Test 9: Complete End-to-End Extraction & Decryption from Canvas
+        const extracted = StegoEngine.extractPayload(embedResult.modifiedImageData);
+        const finalPlaintext = await CryptoEngine.decrypt(extracted.ciphertext, testPass, extracted.salt, extracted.iv);
+
+        if (finalPlaintext === testSecret) {
+          log('Full End-to-End Stego Recovery', true, 'Original confidential message successfully extracted and decrypted!');
+        } else {
+          log('Full End-to-End Stego Recovery', false, `Recovered "${finalPlaintext}" instead of "${testSecret}"`);
+        }
+
+        summaryEl.innerHTML = `<span class="${failed === 0 ? 'pass' : 'fail'}">Verification Complete: ${passed} PASSED, ${failed} FAILED</span>`;
+        window.testSuiteResults = { passed, failed, complete: true };
+      } catch (err) {
+        log('Unexpected Test Exception', false, err.stack || err.message);
+        summaryEl.innerHTML = `<span class="fail">Tests Failed with Exception: ${err.message}</span>`;
+        window.testSuiteResults = { passed, failed, complete: true, error: err.message };
+      }
+    }
+
+    window.addEventListener('load', runTests);
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureStego - Secure Data Hiding Using AES Encryption & LSB Steganography</title>
+  
+  <!-- Meta tags for security and SEO -->
+  <meta name="description" content="Protect confidential data using authenticated AES-256-GCM encryption and Least Significant Bit (LSB) digital image steganography. 100% Client-Side." />
+  <meta name="theme-color" content="#030712" />
+
+  <!-- Tailwind CSS via CDN (with custom configuration) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              dark: '#030712',
+              navy: '#0b1220',
+              cyan: '#00f0ff',
+              emerald: '#00ff66',
+              purple: '#a855f7'
+            }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Courier New', 'monospace'],
+            sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Stylesheet for Cyber UI, Glassmorphism, animations -->
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="dark bg-slate-950 text-slate-100 min-h-screen selection:bg-cyan-500/30 selection:text-cyan-200">
+  
+  <!-- Main Application Mount -->
+  <div id="app">
+    <div class="min-h-screen flex items-center justify-center bg-slate-950 text-cyan-400 font-mono text-sm">
+      <div class="flex items-center gap-3">
+        <svg class="animate-spin w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span>INITIALIZING SECURESTEGO PROTOCOL ENGINE...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback noscript -->
+  <noscript>
+    <div class="p-8 text-center text-rose-400 font-mono">
+      JavaScript is required to run SecureStego's client-side cryptographic and steganographic engine.
+    </div>
+  </noscript>
+
+  <!-- Main Application Bundle (Works universally with file:/// and http://) -->
+  <script src="./js/bundle.js"></script>
+</body>
+</html>
